@@ -1,13 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  GestureResponderEvent,
+  Modal,
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colores, fuentes, medidas } from '../tema/tema';
 
 const MIN = 1;
 const MAX = 4;
 const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+function distancia(e: GestureResponderEvent): number {
+  const [a, b] = e.nativeEvent.touches;
+  return Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
+}
 
 interface Props {
   visible: boolean;
@@ -51,6 +65,60 @@ export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
     }
   };
 
+  const gestos = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponderCapture: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onShouldBlockNativeResponder: () => true,
+      onPanResponderGrant: (e) => {
+        const ahora = Date.now();
+        if (ahora - estado.current.ultimoToque < 280) {
+          aplicar(estado.current.escala > 1 ? 1 : 2.5, 0, 0, true);
+          estado.current.ultimoToque = 0;
+          return;
+        }
+        estado.current.ultimoToque = ahora;
+        if (e.nativeEvent.touches.length === 2) {
+          estado.current.distanciaInicial = distancia(e);
+          estado.current.escalaInicial = estado.current.escala;
+        }
+      },
+      onPanResponderMove: (e, g) => {
+        if (e.nativeEvent.touches.length === 2) {
+          if (!estado.current.distanciaInicial) {
+            estado.current.distanciaInicial = distancia(e);
+            estado.current.escalaInicial = estado.current.escala;
+          }
+          const s = limitar(
+            (estado.current.escalaInicial * distancia(e)) / estado.current.distanciaInicial,
+            MIN,
+            MAX,
+          );
+          estado.current.pinza = s;
+          escala.setValue(s);
+        } else if (estado.current.escala > 1) {
+          x.setValue(estado.current.x + g.dx);
+          y.setValue(estado.current.y + g.dy);
+        }
+      },
+      onPanResponderRelease: (e, g) => {
+        const escalaFinal = estado.current.pinza || estado.current.escala;
+        const movida = estado.current.escala > 1;
+        aplicar(
+          escalaFinal,
+          movida ? estado.current.x + g.dx : 0,
+          movida ? estado.current.y + g.dy : 0,
+          false,
+        );
+        estado.current.distanciaInicial = 0;
+        estado.current.pinza = 0;
+      },
+    }),
+  ).current;
+
   const cerrar = () => {
     aplicar(1, 0, 0, false);
     alCerrar();
@@ -80,7 +148,7 @@ export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
           </Pressable>
         </View>
 
-        <View style={estilos.zona}>
+        <View style={estilos.zona} {...gestos.panHandlers}>
           <Animated.View
             style={[
               estilos.lienzo,
@@ -132,6 +200,9 @@ export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
             <Ionicons name="contract-outline" size={22} color={colores.texto} />
           </Pressable>
         </View>
+        <Text style={[estilos.ayuda, { bottom: margen.bottom + 80 }]}>
+          Pellizca o toca dos veces para ampliar
+        </Text>
       </View>
     </Modal>
   );
@@ -175,5 +246,12 @@ const estilos = StyleSheet.create({
     color: colores.cian,
     fontFamily: fuentes.datos,
     fontSize: 15,
+  },
+  ayuda: {
+    position: 'absolute',
+    alignSelf: 'center',
+    color: colores.texto3,
+    fontFamily: fuentes.texto,
+    fontSize: 12,
   },
 });
