@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EstadoPantalla } from '../componentes/comunes/EstadoPantalla';
 import { Fondo } from '../componentes/comunes/Fondo';
+import { VisorFoto } from '../componentes/VisorFoto';
 import { useJugador } from '../hooks/useJugadores';
 import { PropsPantalla } from '../navegacion/tipos';
 import { miniatura } from '../servicios/medios';
@@ -155,6 +156,12 @@ export function DetalleScreen({ route, navigation }: PropsPantalla<'Detalle'>) {
           </Pressable>
         ) : null}
       </ScrollView>
+      <VisorFoto
+        visible={visor}
+        url={jugador.foto}
+        titulo={nombreCompleto}
+        alCerrar={() => setVisor(false)}
+      />
     </Fondo>
   );
 }
