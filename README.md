@@ -45,6 +45,29 @@ npx expo start
 
 Antes de subir cambios, `npm run comprobar` revisa los tipos de TypeScript y el formato (y `npm run formato` lo arregla).
 
+## Pruebas
+
+**Automáticas.** Cada ventana tiene su batería de pruebas sobre la versión web (`npx expo export --platform web`), que es el mismo código que el móvil, abierta con Playwright a 390 × 844 píxeles y con los datos reales de Firestore. Solo leen: no crean, cambian ni borran jugadores.
+
+| Ventana | Qué se prueba | Resultado |
+| --- | --- | --- |
+| **Inicio** | Los 10 jugadores con todos sus campos, carga por bloques, filtros, pantalla de 320 px, foto que no carga y conexión cortada | 47 de 47 |
+| **Detalle** | Cada dato comparado con Firestore, visor con los tres tipos de zoom, arrastre y cierre, y avisos | 42 de 42 |
+| **Multimedia** | Cada control sobre el vídeo real, final del vídeo, salida mientras suena y avisos | 43 de 43 |
+
+Además, `npx expo export --platform android --platform ios` compila el proyecto para los dos sistemas sin errores.
+
+**Pruebas cruzadas (Hito 3).** Con las tres ventanas juntas en `develop`, cada integrante abrió la aplicación en su propio móvil con Expo Go y probó:
+
+- **Inicio:** los 10 jugadores, la carga al deslizar, los filtros y la apertura de cada ficha.
+- **Detalle:** todos los datos y la foto ampliada con los botones, con doble toque y pellizcando, y movida con el dedo.
+- **Multimedia:** la reproducción, todos los botones y la pantalla completa.
+- **Navegación:** la flecha de volver, el botón Inicio, «Ver vídeo» y «Ver la ficha completa».
+- **Tiempo real:** un cambio hecho en la web del Producto 2 aparece solo en el móvil, sin recargar (y después se deja el dato como estaba).
+- **StackBlitz:** el proyecto online carga y muestra la plantilla.
+
+Resultado: todo correcto en los cuatro móviles, sin incidencias.
+
 ## Estructura
 
 ```text
