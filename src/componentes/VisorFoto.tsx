@@ -215,9 +215,12 @@ export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
             <Ionicons name="contract-outline" size={22} color={colores.texto} />
           </Pressable>
         </View>
-        <Text style={[estilos.ayuda, { bottom: margen.bottom + 80 }]}>
-          Pellizca o toca dos veces para ampliar
-        </Text>
+        {/* La ayuda solo con la foto sin ampliar: ampliada quedaría encima de la imagen */}
+        {escalaTexto === 1 ? (
+          <Text style={[estilos.ayuda, { bottom: margen.bottom + 80 }]}>
+            Pellizca o toca dos veces para ampliar
+          </Text>
+        ) : null}
       </View>
     </Modal>
   );
