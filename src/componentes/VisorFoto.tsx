@@ -6,6 +6,7 @@ import {
   GestureResponderEvent,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -17,7 +18,10 @@ import { colores, fuentes, medidas } from '../tema/tema';
 const MIN = 1;
 const MAX = 4;
 const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+// El «driver nativo» de las animaciones solo existe en Android e iOS (en la web avisa en la consola)
+const NATIVO = Platform.OS !== 'web';
 
+// Distancia entre los dos dedos de un pellizco
 function distancia(e: GestureResponderEvent): number {
   const [a, b] = e.nativeEvent.touches;
   return Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
@@ -30,12 +34,17 @@ interface Props {
   alCerrar: () => void;
 }
 
+// Foto a pantalla completa con zoom (extra de la rúbrica: «la imagen se puede hacer click para
+// verla con más zoom»). Se amplía con dos dedos (pellizco), con doble toque o con los botones
+// + y −, y con la foto ampliada se desplaza arrastrando con un dedo.
+// Solo usa piezas de React Native (Modal, Animated y PanResponder): no hace falta instalar nada.
 export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
   const margen = useSafeAreaInsets();
   const [escalaTexto, setEscalaTexto] = useState(1);
   const escala = useRef(new Animated.Value(1)).current;
   const x = useRef(new Animated.Value(0)).current;
   const y = useRef(new Animated.Value(0)).current;
+  // Valores «en reposo» del último gesto (Animated.Value no se puede leer directamente)
   const estado = useRef({
     escala: 1,
     x: 0,
@@ -48,15 +57,16 @@ export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
 
   const aplicar = (nuevaEscala: number, nx: number, ny: number, animar: boolean) => {
     const s = limitar(nuevaEscala, MIN, MAX);
+    // Con la foto sin ampliar no tiene sentido moverla
     const px = s === 1 ? 0 : nx;
     const py = s === 1 ? 0 : ny;
     estado.current = { ...estado.current, escala: s, x: px, y: py };
     setEscalaTexto(s);
     if (animar) {
       Animated.parallel([
-        Animated.spring(escala, { toValue: s, useNativeDriver: true }),
-        Animated.spring(x, { toValue: px, useNativeDriver: true }),
-        Animated.spring(y, { toValue: py, useNativeDriver: true }),
+        Animated.spring(escala, { toValue: s, useNativeDriver: NATIVO }),
+        Animated.spring(x, { toValue: px, useNativeDriver: NATIVO }),
+        Animated.spring(y, { toValue: py, useNativeDriver: NATIVO }),
       ]).start();
     } else {
       escala.setValue(s);
@@ -69,12 +79,15 @@ export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
+      // Arreglo de Marc para Android: sin estas cuatro opciones, al poner el segundo dedo el
+      // sistema se quedaba el gesto y el pellizco no llegaba al visor.
       onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponderCapture: () => true,
       onPanResponderTerminationRequest: () => false,
       onShouldBlockNativeResponder: () => true,
       onPanResponderGrant: (e) => {
         const ahora = Date.now();
+        // Doble toque: alterna entre tamaño normal y ×2,5
         if (ahora - estado.current.ultimoToque < 280) {
           aplicar(estado.current.escala > 1 ? 1 : 2.5, 0, 0, true);
           estado.current.ultimoToque = 0;
@@ -88,6 +101,7 @@ export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
       },
       onPanResponderMove: (e, g) => {
         if (e.nativeEvent.touches.length === 2) {
+          // Pellizco: la escala sigue a la distancia entre los dedos
           if (!estado.current.distanciaInicial) {
             estado.current.distanciaInicial = distancia(e);
             estado.current.escalaInicial = estado.current.escala;
@@ -100,6 +114,7 @@ export function VisorFoto({ visible, url, titulo, alCerrar }: Props) {
           estado.current.pinza = s;
           escala.setValue(s);
         } else if (estado.current.escala > 1) {
+          // Arrastre con un dedo: mueve la foto ampliada
           x.setValue(estado.current.x + g.dx);
           y.setValue(estado.current.y + g.dy);
         }
@@ -231,7 +246,9 @@ const estilos = StyleSheet.create({
     borderColor: colores.lineaFuerte,
     backgroundColor: colores.vidrioFuerte,
   },
-  lienzo: { flex: 1 },
+  // La foto no recibe el puntero: el gesto es siempre de la zona del visor. En el navegador, si no,
+  // arrastrar la imagen activa el «arrastrar y soltar» del propio navegador y la foto deja de moverse.
+  lienzo: { flex: 1, pointerEvents: 'none' },
   controles: {
     flexDirection: 'row',
     alignItems: 'center',
