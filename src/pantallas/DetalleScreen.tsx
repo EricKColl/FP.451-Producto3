@@ -11,18 +11,20 @@ import { PropsPantalla } from '../navegacion/tipos';
 import { miniatura } from '../servicios/medios';
 import { colores, colorPosicion, fuentes, medidas } from '../tema/tema';
 
+// Escala de las barras de estadísticas (el valor máximo llena la barra)
 const MAXIMOS = { puntos: 40, rebotes: 15, asistencias: 12 };
+// Decimales con coma, como se escriben en español (1,88 m · 30,1)
 const decimal = (n: number, d = 2) => n.toFixed(d).replace('.', ',');
-// ─────────────────────────────────────────────────────────────────────────────────────────────
-// VENTANA DETALLE · Persona 3 (Marc). Versión provisional de la Fase 0.
-// Marc la sustituye por la ficha completa con todos los datos y la foto con zoom (guía, 8.3).
-// CONTRATO (no cambiar): se llama DetalleScreen, recibe PropsPantalla<'Detalle'>, toma el id de
-// route.params, lee el jugador con useJugador(id) y abre el vídeo con navigate('Multimedia', { id }).
-// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+// VENTANA DETALLE · Marc Pérez (P3.4): la ficha con todos los datos del jugador en Firebase y la
+// foto con zoom (VisorFoto). Lee el jugador en tiempo real con useJugador(id): si alguien lo edita
+// en la web, la ficha cambia sola; si lo borra, aparece el aviso con «Volver al listado».
 export function DetalleScreen({ route, navigation }: PropsPantalla<'Detalle'>) {
   const { id } = route.params;
   const { datos: jugador, cargando, error } = useJugador(id);
   const [visor, setVisor] = useState(false);
+  // Si la foto no se puede descargar, se muestra el icono de una persona (y no se ofrece ampliarla)
+  const [fotoFallida, setFotoFallida] = useState<string | null>(null);
 
   useEffect(() => {
     if (jugador)
@@ -40,7 +42,10 @@ export function DetalleScreen({ route, navigation }: PropsPantalla<'Detalle'>) {
   if (error)
     return (
       <Fondo>
-        <EstadoPantalla tipo="error" />
+        <EstadoPantalla
+          tipo="error"
+          texto="No se ha podido leer la ficha. Comprueba la conexión a internet."
+        />
       </Fondo>
     );
   if (!jugador)
@@ -59,6 +64,7 @@ export function DetalleScreen({ route, navigation }: PropsPantalla<'Detalle'>) {
 
   const color = colorPosicion[jugador.posicion] ?? colores.cian;
   const nombreCompleto = `${jugador.nombre} ${jugador.apellidos}`;
+  const hayFoto = !!jugador.foto && fotoFallida !== jugador.foto;
 
   const datos: [string, string, keyof typeof Ionicons.glyphMap][] = [
     ['Edad', `${jugador.edad} años`, 'calendar-outline'],
@@ -71,25 +77,32 @@ export function DetalleScreen({ route, navigation }: PropsPantalla<'Detalle'>) {
     <Fondo>
       <ScrollView contentContainerStyle={estilos.contenido} testID="ficha">
         <Pressable
-          onPress={() => jugador.foto && setVisor(true)}
+          onPress={() => hayFoto && setVisor(true)}
+          disabled={!hayFoto}
           style={estilos.marcoFoto}
-          accessibilityRole="imagebutton"
-          accessibilityLabel={`Foto de ${nombreCompleto}. Toca para ampliarla`}
+          accessibilityRole={hayFoto ? 'imagebutton' : 'image'}
+          accessibilityLabel={
+            hayFoto
+              ? `Foto de ${nombreCompleto}. Toca para ampliarla`
+              : `${nombreCompleto}, sin foto`
+          }
           testID="ficha-foto"
         >
-          {jugador.foto ? (
+          {hayFoto ? (
             <Image
               source={miniatura(jugador.foto, 900, 0)}
               style={StyleSheet.absoluteFill}
               contentFit="cover"
               contentPosition="top"
               transition={250}
+              recyclingKey={jugador.foto}
+              onError={() => setFotoFallida(jugador.foto)}
             />
           ) : (
             <Ionicons name="person" size={96} color={colores.texto3} style={estilos.sinFoto} />
           )}
           <LinearGradient colors={['transparent', colores.fondo0]} style={estilos.degradado} />
-          {jugador.foto ? (
+          {hayFoto ? (
             <View style={estilos.lupa}>
               <Ionicons name="expand-outline" size={16} color={colores.texto} />
               <Text style={estilos.textoLupa}>Ampliar</Text>
@@ -139,16 +152,19 @@ export function DetalleScreen({ route, navigation }: PropsPantalla<'Detalle'>) {
           ))}
         </View>
 
-        <View style={estilos.panel}>
-          <Text style={estilos.tituloPanel}>Perfil</Text>
-          <Text style={estilos.descripcion}>{jugador.descripcion}</Text>
-        </View>
+        {jugador.descripcion ? (
+          <View style={estilos.panel}>
+            <Text style={estilos.tituloPanel}>Perfil</Text>
+            <Text style={estilos.descripcion}>{jugador.descripcion}</Text>
+          </View>
+        ) : null}
 
         {jugador.video ? (
           <Pressable
             onPress={() => navigation.navigate('Multimedia', { id: jugador.id })}
             style={({ pressed }) => [estilos.botonVideo, pressed && { opacity: 0.8 }]}
             accessibilityRole="button"
+            accessibilityLabel={`Ver el vídeo de ${nombreCompleto}`}
             testID="ficha-ver-video"
           >
             <Ionicons name="play-circle" size={26} color={colores.fondo0} />
@@ -157,7 +173,7 @@ export function DetalleScreen({ route, navigation }: PropsPantalla<'Detalle'>) {
         ) : null}
       </ScrollView>
       <VisorFoto
-        visible={visor}
+        visible={visor && hayFoto}
         url={jugador.foto}
         titulo={nombreCompleto}
         alCerrar={() => setVisor(false)}
