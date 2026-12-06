@@ -21,6 +21,20 @@ Se puede abrir sin instalar nada en **StackBlitz**, que instala las dependencias
 
 Se usa StackBlitz en lugar de CodeSandbox, como en los Productos 1 y 2 y con el visto bueno del consultor: CodeSandbox no tiene plan gratuito para React Native y Expo Snack solo llega a la versión 55 de Expo.
 
+## Entrega
+
+La versión entregada es la **v3.0.0** (rama `main`). En el aula se entregan:
+
+- El **documento técnico** en PDF: decisiones, explicación de cada ventana con capturas, pruebas, incidencias y bibliografía.
+- El **ZIP del proyecto** con esta versión, sin `node_modules`. Para arrancarlo, se descomprime y, dentro de la carpeta `FP.451-Producto3`, se ejecutan `npm install` y `npx expo start` (apartado «Cómo arrancarlo»).
+
+| Versión | Hito | Contenido |
+| --- | --- | --- |
+| `v2.1.0` | 1 · Entorno, Firebase y navegación | Proyecto Expo, conexión con Firestore y Stack de navegación, con las ventanas Inicio y Multimedia |
+| `v2.2.0` | 2 · Listado, detalle y multimedia | Las tres ventanas, revisadas e integradas |
+| `v2.3.0` | 3 · Integración y pruebas | Pruebas cruzadas en los móviles del equipo y tiempo real |
+| `v3.0.0` | 4 · Documentación y entrega | Versión entregada |
+
 ## Equipo · Front Stack Attack
 
 | Persona | Integrante | Parte | Rama |
